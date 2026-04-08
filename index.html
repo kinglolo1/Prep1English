@@ -14,12 +14,17 @@
         .option-btn { transition: all 0.2s; text-align: left; direction: ltr; }
         .option-btn:hover { background: #e0e7ff; transform: scale(1.01); }
         .option-btn.selected { background: #4f46e5; color: white; border-color: #4f46e5; }
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 20px; direction: ltr; text-align: left; }
+        .report-table th, .report-table td { border: 1px solid #e2e8f0; padding: 12px; }
+        .report-table th { background: #f8fafc; color: #1e293b; font-weight: bold; text-align: center; }
+        .correct-row { background-color: #f0fdf4; }
+        .wrong-row { background-color: #fef2f2; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center p-4">
 
     <!-- Header -->
-    <header class="w-full max-w-3xl bg-white shadow-lg rounded-2xl p-6 mb-6 text-center border-b-4 border-indigo-600">
+    <header class="w-full max-w-4xl bg-white shadow-lg rounded-2xl p-6 mb-6 text-center border-b-4 border-indigo-600">
         <h1 class="text-3xl font-black text-indigo-900 mb-2">English Prep 1 - Final Marathon 2026</h1>
         <p class="text-slate-600 font-bold">الاختبار الشامل للترم الثاني (الوحدات 7-12 + القصة)</p>
         <div id="quiz-meta" class="flex justify-between mt-4 text-sm font-bold text-indigo-600">
@@ -29,14 +34,14 @@
     </header>
 
     <!-- Quiz Container -->
-    <main id="quiz-container" class="w-full max-w-3xl bg-white shadow-xl rounded-2xl p-8 relative overflow-hidden">
+    <main id="quiz-container" class="w-full max-w-4xl bg-white shadow-xl rounded-2xl p-8 relative overflow-hidden">
         <!-- Progress Bar -->
         <div class="w-full bg-gray-200 h-2 rounded-full mb-8">
             <div id="progress" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
 
         <div id="questions-wrapper">
-            <!-- Questions will be injected here by JS -->
+            <!-- Questions injected here -->
         </div>
 
         <!-- Controls -->
@@ -47,16 +52,34 @@
     </main>
 
     <!-- Results Screen -->
-    <div id="results-screen" class="hidden w-full max-w-3xl bg-white shadow-2xl rounded-2xl p-12 text-center">
+    <div id="results-screen" class="hidden w-full max-w-5xl bg-white shadow-2xl rounded-2xl p-8 text-center">
         <div class="text-6xl mb-4">🏆</div>
-        <h2 class="text-4xl font-black text-indigo-900 mb-4">نتيجة الاختبار</h2>
+        <h2 class="text-4xl font-black text-indigo-900 mb-4">نتيجة الاختبار التراكمي</h2>
         <div class="text-6xl font-black text-indigo-600 mb-6" id="score-display">0/0</div>
         <p id="feedback-msg" class="text-xl text-slate-600 mb-8 font-bold"></p>
+        
+        <div class="overflow-x-auto mb-8">
+            <h3 class="text-2xl font-bold text-slate-800 mb-4 text-right">تقرير الإجابات بالتفصيل:</h3>
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Question</th>
+                        <th>Your Answer</th>
+                        <th>Correct Answer</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="report-body">
+                    <!-- Report rows injected here -->
+                </tbody>
+            </table>
+        </div>
+
         <button onclick="location.reload()" class="px-10 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg hover:bg-indigo-700 shadow-xl">إعادة المحاولة</button>
     </div>
 
     <script>
-        // Quiz Data
         const quizData = [
             { q: "What is the process of preserving a body after death, as practiced by Ancient Egyptians?", a: ["Mummification", "Artifacts", "Civilization", "Parade"], c: 0 },
             { q: "We _____ respect the rules of the Grand Egyptian Museum.", a: ["must", "mustn't", "might", "don't have to"], c: 0 },
@@ -83,8 +106,8 @@
         let currentStep = 0;
         let userAnswers = new Array(quizData.length).fill(null);
         let seconds = 0;
+        let timerInterval;
 
-        // Initialize Quiz
         function init() {
             document.getElementById('total-q-count').innerText = quizData.length;
             const wrapper = document.getElementById('questions-wrapper');
@@ -108,13 +131,11 @@
                 `;
                 wrapper.appendChild(card);
             });
-
             startTimer();
         }
 
         function selectOption(qIdx, oIdx) {
             userAnswers[qIdx] = oIdx;
-            // Update UI
             const btns = document.querySelectorAll(`#q-${qIdx} .option-btn`);
             btns.forEach(b => b.classList.remove('selected'));
             document.getElementById(`opt-${qIdx}-${oIdx}`).classList.add('selected');
@@ -144,24 +165,35 @@
             const nextBtn = document.getElementById('next-btn');
             const prevBtn = document.getElementById('prev-btn');
             const progress = document.getElementById('progress');
-
             nextBtn.innerText = currentStep === quizData.length - 1 ? 'إنهاء الاختبار' : 'التالي';
-            
-            if (currentStep === 0) {
-                prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                prevBtn.disabled = true;
-            } else {
-                prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                prevBtn.disabled = false;
-            }
-
+            prevBtn.disabled = currentStep === 0;
+            prevBtn.className = currentStep === 0 ? 'px-6 py-2 bg-slate-200 text-slate-700 rounded-xl font-bold opacity-50 cursor-not-allowed' : 'px-6 py-2 bg-slate-200 text-slate-700 rounded-xl font-bold';
             progress.style.width = `${((currentStep + 1) / quizData.length) * 100}%`;
         }
 
         function showResults() {
             let score = 0;
+            const reportBody = document.getElementById('report-body');
+            reportBody.innerHTML = ''; // Clear previous report
+
             userAnswers.forEach((ans, idx) => {
-                if (ans === quizData[idx].c) score++;
+                const isCorrect = ans === quizData[idx].c;
+                if (isCorrect) score++;
+
+                const row = document.createElement('tr');
+                row.className = isCorrect ? 'correct-row' : 'wrong-row';
+                
+                const userAnswerText = ans !== null ? quizData[idx].a[ans] : "No Answer";
+                const correctAnswerText = quizData[idx].a[quizData[idx].c];
+
+                row.innerHTML = `
+                    <td class="text-center font-bold">${idx + 1}</td>
+                    <td class="font-medium">${quizData[idx].q}</td>
+                    <td class="${isCorrect ? 'text-green-700' : 'text-red-600'} font-bold">${userAnswerText}</td>
+                    <td class="text-green-700 font-bold">${correctAnswerText}</td>
+                    <td class="text-center text-xl">${isCorrect ? '✅' : '❌'}</td>
+                `;
+                reportBody.appendChild(row);
             });
 
             document.getElementById('quiz-container').classList.add('hidden');
@@ -179,7 +211,6 @@
             clearInterval(timerInterval);
         }
 
-        let timerInterval;
         function startTimer() {
             timerInterval = setInterval(() => {
                 seconds++;
