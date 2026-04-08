@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار اللغة الإنجليزية الشامل - 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #f0f4f8; }
+        .question-card { display: none; }
+        .question-card.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .option-btn { transition: all 0.2s; text-align: left; direction: ltr; }
+        .option-btn:hover { background: #e0e7ff; transform: scale(1.01); }
+        .option-btn.selected { background: #4f46e5; color: white; border-color: #4f46e5; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <!-- Header -->
+    <header class="w-full max-w-3xl bg-white shadow-lg rounded-2xl p-6 mb-6 text-center border-b-4 border-indigo-600">
+        <h1 class="text-3xl font-black text-indigo-900 mb-2">English Prep 1 - Final Marathon 2026</h1>
+        <p class="text-slate-600 font-bold">الاختبار الشامل للترم الثاني (الوحدات 7-12 + القصة)</p>
+        <div id="quiz-meta" class="flex justify-between mt-4 text-sm font-bold text-indigo-600">
+            <span>عدد الأسئلة: <span id="total-q-count">0</span></span>
+            <span>المؤقت: <span id="timer">00:00</span></span>
+        </div>
+    </header>
+
+    <!-- Quiz Container -->
+    <main id="quiz-container" class="w-full max-w-3xl bg-white shadow-xl rounded-2xl p-8 relative overflow-hidden">
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 h-2 rounded-full mb-8">
+            <div id="progress" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div id="questions-wrapper">
+            <!-- Questions will be injected here by JS -->
+        </div>
+
+        <!-- Controls -->
+        <div class="flex justify-between mt-10">
+            <button id="prev-btn" class="px-6 py-2 bg-slate-200 text-slate-700 rounded-xl font-bold opacity-50 cursor-not-allowed" disabled>السابق</button>
+            <button id="next-btn" class="px-6 py-2 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-700">التالي</button>
+        </div>
+    </main>
+
+    <!-- Results Screen -->
+    <div id="results-screen" class="hidden w-full max-w-3xl bg-white shadow-2xl rounded-2xl p-12 text-center">
+        <div class="text-6xl mb-4">🏆</div>
+        <h2 class="text-4xl font-black text-indigo-900 mb-4">نتيجة الاختبار</h2>
+        <div class="text-6xl font-black text-indigo-600 mb-6" id="score-display">0/0</div>
+        <p id="feedback-msg" class="text-xl text-slate-600 mb-8 font-bold"></p>
+        <button onclick="location.reload()" class="px-10 py-4 bg-indigo-600 text-white rounded-2xl font-bold text-lg hover:bg-indigo-700 shadow-xl">إعادة المحاولة</button>
+    </div>
+
+    <script>
+        // Quiz Data
+        const quizData = [
+            { q: "What is the process of preserving a body after death, as practiced by Ancient Egyptians?", a: ["Mummification", "Artifacts", "Civilization", "Parade"], c: 0 },
+            { q: "We _____ respect the rules of the Grand Egyptian Museum.", a: ["must", "mustn't", "might", "don't have to"], c: 0 },
+            { q: "An _____ is a person who studies ancient buildings and objects.", a: ["archaeologist", "architect", "engineer", "ancestor"], c: 0 },
+            { q: "My father always works _____ to support our family.", a: ["hard", "hardly", "good", "heavy"], c: 0 },
+            { q: "What did Dummling find under the old tree in the story?", a: ["A golden goose", "A bag of gold", "A silver key", "A talking cat"], c: 0 },
+            { q: "If you _____ ice, it melts.", a: ["heat", "will heat", "heated", "heats"], c: 0 },
+            { q: "Which activity involves sliding down a metal cable high above the ground?", a: ["Zip-lining", "Trekking", "Kayaking", "Diving"], c: 0 },
+            { q: "Look at those black clouds! It _____ rain.", a: ["is going to", "will", "is", "was going to"], c: 0 },
+            { q: "To use something again instead of throwing it away is to _____ it.", a: ["recycle", "pollute", "destroy", "waste"], c: 0 },
+            { q: "Why did the Princess finally laugh in the story?", a: ["She saw a funny parade of people stuck together", "Dummling told her a joke", "She found the golden goose", "The King ordered her to laugh"], c: 0 },
+            { q: "Ancient Egyptians used _____ to build the massive pyramids.", a: ["limestone", "plastic", "glass", "steel"], c: 0 },
+            { q: "A _____ is something that is difficult to understand or explain.", a: ["mystery", "fact", "history", "statue"], c: 0 },
+            { q: "We _____ touch the artifacts in the museum. It's not allowed.", a: ["mustn't", "should", "have to", "might"], c: 0 },
+            { q: "A person who is _____ always tells the truth.", a: ["honest", "lazy", "brave", "selfish"], c: 0 },
+            { q: "If you don't water plants, they _____.", a: ["die", "will die", "died", "dying"], c: 0 },
+            { q: "Solar panels convert _____ into electricity.", a: ["sunlight", "wind", "water", "coal"], c: 0 },
+            { q: "I _____ a new car next year. This is my plan.", a: ["am going to buy", "will buy", "buy", "bought"], c: 0 },
+            { q: "The cutting down of all trees in an area is called _____.", a: ["deforestation", "pollution", "recycling", "global warming"], c: 0 },
+            { q: "Who was the person that helped Dummling in the forest?", a: ["An old man", "The King", "His brothers", "The Princess"], c: 0 },
+            { q: "We should use _____ bags to protect the environment.", a: ["reusable", "plastic", "paper", "old"], c: 0 }
+        ];
+
+        let currentStep = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        let seconds = 0;
+
+        // Initialize Quiz
+        function init() {
+            document.getElementById('total-q-count').innerText = quizData.length;
+            const wrapper = document.getElementById('questions-wrapper');
+            
+            quizData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `question-card ${index === 0 ? 'active' : ''}`;
+                card.id = `q-${index}`;
+                card.innerHTML = `
+                    <h3 class="text-indigo-600 font-bold mb-2">Question ${index + 1} of ${quizData.length}</h3>
+                    <p class="text-xl font-bold mb-6 text-slate-800" dir="ltr">${item.q}</p>
+                    <div class="grid gap-3">
+                        ${item.a.map((opt, i) => `
+                            <button onclick="selectOption(${index}, ${i})" 
+                                    class="option-btn w-full p-4 border-2 border-slate-200 rounded-xl font-medium text-slate-700 flex justify-between items-center"
+                                    id="opt-${index}-${i}">
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                wrapper.appendChild(card);
+            });
+
+            startTimer();
+        }
+
+        function selectOption(qIdx, oIdx) {
+            userAnswers[qIdx] = oIdx;
+            // Update UI
+            const btns = document.querySelectorAll(`#q-${qIdx} .option-btn`);
+            btns.forEach(b => b.classList.remove('selected'));
+            document.getElementById(`opt-${qIdx}-${oIdx}`).classList.add('selected');
+        }
+
+        document.getElementById('next-btn').onclick = () => {
+            if (currentStep < quizData.length - 1) {
+                document.getElementById(`q-${currentStep}`).classList.remove('active');
+                currentStep++;
+                document.getElementById(`q-${currentStep}`).classList.add('active');
+                updateControls();
+            } else {
+                showResults();
+            }
+        };
+
+        document.getElementById('prev-btn').onclick = () => {
+            if (currentStep > 0) {
+                document.getElementById(`q-${currentStep}`).classList.remove('active');
+                currentStep--;
+                document.getElementById(`q-${currentStep}`).classList.add('active');
+                updateControls();
+            }
+        };
+
+        function updateControls() {
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const progress = document.getElementById('progress');
+
+            nextBtn.innerText = currentStep === quizData.length - 1 ? 'إنهاء الاختبار' : 'التالي';
+            
+            if (currentStep === 0) {
+                prevBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                prevBtn.disabled = true;
+            } else {
+                prevBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                prevBtn.disabled = false;
+            }
+
+            progress.style.width = `${((currentStep + 1) / quizData.length) * 100}%`;
+        }
+
+        function showResults() {
+            let score = 0;
+            userAnswers.forEach((ans, idx) => {
+                if (ans === quizData[idx].c) score++;
+            });
+
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            document.getElementById('score-display').innerText = `${score} / ${quizData.length}`;
+            
+            const percent = (score / quizData.length) * 100;
+            let msg = "";
+            if (percent === 100) msg = "مذهل! أنت عبقري لغة إنجليزية 🌟";
+            else if (percent >= 80) msg = "رائع جداً! مستواك ممتاز 👏";
+            else if (percent >= 50) msg = "جيد، ولكن تحتاج لمراجعة بعض الدروس 📚";
+            else msg = "تحتاج لمزيد من المذاكرة، لا تستسلم! 💪";
+            
+            document.getElementById('feedback-msg').innerText = msg;
+            clearInterval(timerInterval);
+        }
+
+        let timerInterval;
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                document.getElementById('timer').innerText = 
+                    `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
